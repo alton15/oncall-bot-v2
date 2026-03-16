@@ -12,31 +12,26 @@ A LangGraph-based oncall assistant bot with RAG (Retrieval-Augmented Generation)
 
 ### LangGraph Pipeline
 
-```
-Slack Message
-    |
-    v
-FastAPI (/analyze)
-    |
-    v
-+--------+     +-------------------+     +---------------+     +-----------------+     +-----------------+
-| Router | --> | Prepare Worktree  | --> | Context       | --> | Code Analyzer   | --> | Issue Diagnoser |
-+--------+     +-------------------+     | Gatherer      |     | (Claude Agent   |     | (Structured     |
-    |                                    | (Jira/Confl.) |     |  SDK + MCP)     |     |  LLM output)    |
-    |                                    +---------------+     +---------------+--+     +---------+-------+
-    |                                          |                                                  |
-    |                                          | (hybrid)                                         v
-    |                                          v                                      +-----------------+
-    |                                    +---------------+                            | Response Writer | --> Slack
-    |                                    | RAG Retriever |                            +-----------------+
-    |                                    | (ChromaDB)    |---+                                |
-    |                                    +---------------+   |                                v
-    |                                                        |                      +-----------------+
-    |  (document)                                            |                      | Cleanup         |
-    +----> [RAG Retriever] --> [General Answerer] --> Slack  |                      | Worktree        |
-                                                             |                      +-----------------+
-                                                             |
-                                                             +--> Code Analyzer (hybrid path)
+```mermaid
+graph TD
+    SLACK[Slack Message] --> API[FastAPI /analyze]
+    API --> ROUTER{Router}
+
+    ROUTER -->|code| WT[Prepare Worktree]
+    ROUTER -->|hybrid| WT
+    ROUTER -->|document| RAG_DOC[RAG Retriever<br/>ChromaDB]
+
+    WT --> CG[Context Gatherer<br/>Jira / Confluence]
+    CG --> CA[Code Analyzer<br/>Claude Agent SDK + MCP]
+    CG -->|hybrid| RAG_HYB[RAG Retriever<br/>ChromaDB]
+    RAG_HYB --> CA
+    CA --> ID[Issue Diagnoser<br/>Structured LLM Output]
+    ID --> RW[Response Writer]
+    RW --> CLEANUP[Cleanup Worktree]
+    CLEANUP --> SLACK_OUT[Slack Response]
+
+    RAG_DOC --> GA[General Answerer]
+    GA --> SLACK_OUT
 ```
 
 **Three routing paths:**
@@ -49,15 +44,16 @@ FastAPI (/analyze)
 
 ### RAG Pipeline
 
-```
-Confluence Pages  --+
-Jira Issues       --+--> Loaders --> Chunking --> Embeddings --> ChromaDB
-Slack Messages    --+                              (multilingual-e5-large)
-                                                        |
-                                                        v
-                                              Hybrid Retriever
-                                            (BM25 + Vector search)
-                                          Weighted Reciprocal Rank Fusion
+```mermaid
+graph LR
+    CONF[Confluence Pages] --> LOAD[Loaders]
+    JIRA[Jira Issues] --> LOAD
+    SLK[Slack Messages] --> LOAD
+    LOAD --> CHUNK[Chunking]
+    CHUNK --> EMB[Embeddings<br/>multilingual-e5-large]
+    EMB --> CHROMA[(ChromaDB)]
+    CHROMA --> HYBRID[Hybrid Retriever<br/>BM25 + Vector Search]
+    HYBRID --> RRF[Reciprocal Rank Fusion]
 ```
 
 ---
