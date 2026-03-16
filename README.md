@@ -1,6 +1,7 @@
 # oncall-bot-v2
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 A LangGraph-based oncall assistant bot with RAG (Retrieval-Augmented Generation) support. It analyzes incoming Slack messages, gathers context from Jira/Confluence, inspects relevant source code via git worktrees, diagnoses issues, and writes structured Slack responses -- all orchestrated through a multi-agent LangGraph pipeline.
 
 [한국어 README](./README.ko.md)
